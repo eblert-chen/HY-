@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page profile-page" id="profile-page">
+
+    <div class="profile-header">
+        <button class="btn btn-ghost btn-sm profile-back" onclick="window.location.href='/'">
+            ← 返回
+        </button>
+        <h2>个人中心</h2>
+        <div style="width:72px"></div>
+    </div>
+
+    <!-- Avatar & Phone -->
+    <div class="profile-card profile-card-top">
+        <div class="profile-avatar" id="profile-avatar">📱</div>
+        <div class="profile-phone" id="profile-phone">加载中...</div>
+        <div class="profile-role" id="profile-role"></div>
+        <div class="profile-join" id="profile-join"></div>
+    </div>
+
+    <!-- Credits Summary -->
+    <div class="profile-card">
+        <div class="profile-section-title">积分概览</div>
+        <div class="profile-stats">
+            <div class="profile-stat">
+                <span class="profile-stat-value" id="profile-credits">-</span>
+                <span class="profile-stat-label">剩余积分</span>
+            </div>
+            <div class="profile-stat">
+                <span class="profile-stat-value" id="profile-used">-</span>
+                <span class="profile-stat-label">今日已用</span>
+            </div>
+            <div class="profile-stat">
+                <span class="profile-stat-value" id="profile-daily-limit">-</span>
+                <span class="profile-stat-label">日限额</span>
+            </div>
+        </div>
+        <button class="btn btn-primary btn-full" id="profile-recharge-btn">充值积分</button>
+    </div>
+
+    <!-- Task Stats -->
+    <div class="profile-card">
+        <div class="profile-section-title">任务统计</div>
+        <div class="profile-stats">
+            <div class="profile-stat">
+                <span class="profile-stat-value" id="profile-total">-</span>
+                <span class="profile-stat-label">总任务</span>
+            </div>
+            <div class="profile-stat">
+                <span class="profile-stat-value profile-stat-ok" id="profile-completed">-</span>
+                <span class="profile-stat-label">已完成</span>
+            </div>
+            <div class="profile-stat">
+                <span class="profile-stat-value profile-stat-fail" id="profile-failed">-</span>
+                <span class="profile-stat-label">失败</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Tasks -->
+    <div class="profile-card">
+        <div class="profile-section-title">最近任务</div>
+        <div class="profile-tasks" id="profile-tasks">
+            <div class="loading-dots"><span></span><span></span><span></span></div>
+        </div>
+    </div>
+
+    <!-- Footer Actions -->
+    <div class="profile-actions">
+        <button class="btn btn-ghost btn-full" onclick="window.location.href='/'">← 返回首页</button>
+        <button class="btn btn-ghost btn-outline btn-full" id="profile-logout-btn">退出登录</button>
+    </div>
+</div>
+
+<script>
+const API = '';
+
+async function loadProfile() {
+    try {
+        const res = await fetch(API + '/api/user/profile');
+        if (!res.ok) { window.location.href = '/login'; return; }
+        const data = await res.json();
+
+        document.getElementById('profile-phone').textContent = maskPhone(data.phone);
+        document.getElementById('profile-role').textContent = data.role === 'admin' ? '👑 管理员' : '普通用户';
+        document.getElementById('profile-join').textContent = '注册于 ' + formatDate(data.created_at);
+        document.getElementById('profile-credits').textContent = data.credits;
+        document.getElementById('profile-used').textContent = data.daily_used;
+        document.getElementById('profile-daily-limit').textContent = data.daily_limit;
+        document.getElementById('profile-total').textContent = data.stats.total;
+        document.getElementById('profile-completed').textContent = data.stats.completed;
+        document.getElementById('profile-failed').textContent = data.stats.failed;
+
+        // Recent tasks
+        const container = document.getElementById('profile-tasks');
+        container.innerHTML = '';
+        if (data.recent_tasks.length === 0) {
+            container.innerHTML = '<div class="profile-empty">暂无任务记录</div>';
+            return;
+        }
+        data.recent_tasks.forEach(t => {
+            const statusMap = {
+                'completed': '✅ 完成',
+                'running': '⏳ 生成中',
+                'queued': '⏳ 排队中',
+                'failed': '❌ 失败',
+            };
+            const div = document.createElement('div');
+            div.className = 'profile-task-item';
+            div.innerHTML = `
+                <div class="profile-task-status">${statusMap[t.status] || t.status}</div>
+                <div class="profile-task-meta">
+                    ${t.template_id ? '模板 #' + t.template_id : ''}
+                    ${t.credits_cost ? '· 消耗 ' + t.credits_cost + ' 积分' : ''}
+                </div>
+                <div class="profile-task-time">${formatDate(t.created_at)}</div>
+                ${t.status === 'failed' && t.error_msg ? '<div class="profile-task-error">' + t.error_msg + '</div>' : ''}
+            `;
+            container.appendChild(div);
+        });
+    } catch(e) {
+        document.getElementById('profile-phone').textContent = '加载失败';
+    }
+}
+
+function maskPhone(phone) {
+    if (!phone) return '未绑定';
+    if (phone.length >= 7) return phone.slice(0, 3) + '****' + phone.slice(-4);
+    return phone;
+}
+
+function formatDate(iso) {
+    if (!iso) return '-';
+    const d = new Date(iso);
+    return d.getFullYear() + '/' + (d.getMonth()+1).toString().padStart(2,'0') + '/' +
+        d.getDate().toString().padStart(2,'0') + ' ' +
+        d.getHours().toString().padStart(2,'0') + ':' +
+        d.getMinutes().toString().padStart(2,'0');
+}
+
+document.getElementById('profile-logout-btn').addEventListener('click', () => {
+    window.location.href = '/login';
+});
+
+document.getElementById('profile-recharge-btn').addEventListener('click', () => {
+    window.location.href = '/';
+    // Show recharge after a short delay (reuse existing logic)
+    setTimeout(() => {
+        if (typeof showRecharge === 'function') showRecharge();
+    }, 500);
+});
+
+loadProfile();
+</script>
+{% endblock %}

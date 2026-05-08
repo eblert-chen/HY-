@@ -1,0 +1,159 @@
+{% extends "admin_base.html" %}
+{% block content %}
+<div class="admin-page">
+    <h1 class="admin-page-title">用户管理</h1>
+    <div class="search-bar">
+        <input type="text" id="search-input" class="input" placeholder="搜索手机号..." oninput="searchUsers()">
+    </div>
+    <div class="data-table-wrap">
+        <table class="data-table" id="users-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>手机号</th>
+                    <th>积分</th>
+                    <th>角色</th>
+                    <th>今日已用</th>
+                    <th>注册时间</th>
+                    <th>最后登录</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="users-tbody"></tbody>
+        </table>
+    </div>
+    <div class="pagination" id="pagination"></div>
+</div>
+
+<div class="modal-overlay" id="credits-modal" style="display:none">
+    <div class="modal">
+        <div class="modal-title" id="credits-modal-title">修改积分</div>
+        <div class="form-group">
+            <label>积分变动（正数添加，负数扣除）</label>
+            <input type="number" id="credits-amount" class="input" placeholder="输入积分数量">
+        </div>
+        <button class="btn btn-primary btn-full" id="credits-confirm-btn">确认修改</button>
+        <button class="btn btn-close-modal" onclick="closeModal('credits-modal')">取消</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="tasks-modal" style="display:none">
+    <div class="modal modal-wide">
+        <div class="modal-title">用户任务记录</div>
+        <div class="data-table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr><th>任务ID</th><th>模板ID</th><th>状态</th><th>来源</th><th>消耗积分</th><th>创建时间</th></tr>
+                </thead>
+                <tbody id="tasks-tbody"></tbody>
+            </table>
+        </div>
+        <button class="btn btn-close-modal" onclick="closeModal('tasks-modal')">关闭</button>
+    </div>
+</div>
+
+<script>
+let currentPage = 1;
+let currentUserId = null;
+
+function searchUsers() {
+    currentPage = 1;
+    loadUsers();
+}
+
+function loadUsers() {
+    const search = document.getElementById('search-input').value.trim();
+    const url = '/api/admin/users?page=' + currentPage + (search ? '&search=' + encodeURIComponent(search) : '');
+    fetch(url).then(r => r.json()).then(d => {
+        const tbody = document.getElementById('users-tbody');
+        tbody.innerHTML = '';
+        d.users.forEach(u => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${u.id}</td>
+                <td>${u.phone}</td>
+                <td>${u.credits}</td>
+                <td><span class="role-badge ${u.role === 'admin' ? 'role-admin' : ''}">${u.role === 'admin' ? '管理员' : '用户'}</span></td>
+                <td>${u.daily_used}</td>
+                <td>${u.created_at ? u.created_at.slice(0, 16).replace('T', ' ') : '-'}</td>
+                <td>${u.last_login_at ? u.last_login_at.slice(0, 16).replace('T', ' ') : '-'}</td>
+                <td class="action-cell">
+                    <button class="btn btn-sm" onclick="showCreditsModal(${u.id}, '${u.phone}')">积分</button>
+                    <button class="btn btn-sm" onclick="showTasksModal(${u.id})">任务</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+        // Pagination
+        const totalPages = Math.ceil(d.total / d.per_page);
+        const pg = document.getElementById('pagination');
+        pg.innerHTML = '';
+        if (totalPages > 1) {
+            for (let i = 1; i <= totalPages; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'btn btn-sm' + (i === currentPage ? ' active' : '');
+                btn.textContent = i;
+                btn.onclick = () => { currentPage = i; loadUsers(); };
+                pg.appendChild(btn);
+            }
+        }
+    });
+}
+
+function showCreditsModal(userId, phone) {
+    currentUserId = userId;
+    document.getElementById('credits-modal-title').textContent = '修改积分 - ' + phone;
+    document.getElementById('credits-amount').value = '';
+    document.getElementById('credits-modal').style.display = 'flex';
+}
+
+document.getElementById('credits-confirm-btn').addEventListener('click', async function() {
+    const amount = parseInt(document.getElementById('credits-amount').value);
+    if (!amount || amount === 0) { alert('请输入有效的积分数量'); return; }
+    const res = await fetch('/api/admin/users/' + currentUserId + '/credits', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({amount}),
+    });
+    const data = await res.json();
+    if (data.error) { alert(data.error); return; }
+    alert(data.message);
+    closeModal('credits-modal');
+    loadUsers();
+});
+
+function showTasksModal(userId) {
+    currentUserId = userId;
+    document.getElementById('tasks-modal').style.display = 'flex';
+    const tbody = document.getElementById('tasks-tbody');
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-secondary)">加载中...</td></tr>';
+    fetch('/api/admin/users/' + userId + '/tasks').then(r => r.json()).then(tasks => {
+        tbody.innerHTML = '';
+        if (tasks.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-secondary)">暂无任务</td></tr>';
+            return;
+        }
+        tasks.forEach(t => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${t.id}</td>
+                <td>${t.template_id}</td>
+                <td>${t.status}</td>
+                <td>${t.compute_source || '-'}</td>
+                <td>${t.credits_cost}</td>
+                <td>${t.created_at ? t.created_at.slice(0, 16).replace('T', ' ') : '-'}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }).catch(() => {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--danger)">加载失败</td></tr>';
+    });
+}
+
+function closeModal(id) {
+    document.getElementById(id).style.display = 'none';
+}
+
+loadUsers();
+</script>
+{% endblock %}

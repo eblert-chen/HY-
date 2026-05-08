@@ -1,0 +1,45 @@
+{% extends "admin_base.html" %}
+{% block content %}
+<div class="admin-page">
+    <h1 class="admin-page-title">数据看板</h1>
+    <div class="stat-cards" id="stat-cards">
+        <div class="stat-card">
+            <div class="stat-label">总用户数</div>
+            <div class="stat-value" id="stat-total-users">-</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">今日新增</div>
+            <div class="stat-value" id="stat-new-today">-</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">总任务量</div>
+            <div class="stat-value" id="stat-total-tasks">-</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">今日任务</div>
+            <div class="stat-value" id="stat-tasks-today">-</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">充值总额</div>
+            <div class="stat-value" id="stat-revenue">-</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">消耗总积分</div>
+            <div class="stat-value" id="stat-credits-spent">-</div>
+        </div>
+    </div>
+</div>
+
+<script>
+fetch('/api/admin/stats')
+    .then(r => r.json())
+    .then(d => {
+        document.getElementById('stat-total-users').textContent = d.total_users;
+        document.getElementById('stat-new-today').textContent = d.new_users_today;
+        document.getElementById('stat-total-tasks').textContent = d.total_tasks;
+        document.getElementById('stat-tasks-today').textContent = d.tasks_today;
+        document.getElementById('stat-revenue').textContent = '¥' + d.total_revenue.toFixed(1);
+        document.getElementById('stat-credits-spent').textContent = d.total_credits_spent;
+    });
+</script>
+{% endblock %}

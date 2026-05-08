@@ -1,0 +1,134 @@
+{% extends "admin_base.html" %}
+{% block content %}
+<div class="admin-page">
+    <div class="page-header">
+        <h1 class="admin-page-title">模板管理</h1>
+        <button class="btn btn-primary" onclick="showTemplateModal()">+ 新增模板</button>
+    </div>
+    <div class="template-admin-grid" id="template-admin-grid">
+        <div class="loading-templates">加载中...</div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="template-modal" style="display:none">
+    <div class="modal modal-wide">
+        <div class="modal-title" id="template-modal-title">新增模板</div>
+        <div class="form-group">
+            <label>模板名称</label>
+            <input type="text" id="tpl-name" class="input" placeholder="例如：乡村治愈慢生活">
+        </div>
+        <div class="form-group">
+            <label>行业分类</label>
+            <select id="tpl-category" class="input"></select>
+        </div>
+        <div class="form-group">
+            <label>正向提示词（Positive Prompt）</label>
+            <textarea id="tpl-positive" class="input" rows="3" placeholder="描述期望的画面风格..."></textarea>
+        </div>
+        <div class="form-group">
+            <label>负向提示词（Negative Prompt）</label>
+            <textarea id="tpl-negative" class="input" rows="3" placeholder="描述要避免的内容..."></textarea>
+        </div>
+        <button class="btn btn-primary btn-full" id="tpl-save-btn">保存</button>
+        <button class="btn btn-close-modal" onclick="closeModal('template-modal')">取消</button>
+    </div>
+</div>
+
+<script>
+let editTemplateId = null;
+
+function loadAdminTemplates() {
+    const grid = document.getElementById('template-admin-grid');
+    fetch('/api/admin/templates').then(r => r.json()).then(templates => {
+        grid.innerHTML = '';
+        templates.forEach(t => {
+            const card = document.createElement('div');
+            card.className = 'template-admin-card';
+            card.innerHTML = `
+                <div class="tpl-head">
+                    <div class="tpl-preview">
+                        <img src="/static/previews/template_${t.id}.svg" alt="${t.name}">
+                    </div>
+                    <div class="tpl-info">
+                        <div class="tpl-name">${t.name}</div>
+                        <div class="tpl-cat">${t.category}</div>
+                    </div>
+                    <div class="tpl-actions">
+                        <button class="btn btn-sm" onclick="editTemplate(${t.id})">编辑</button>
+                        <button class="btn btn-sm" style="background:var(--danger);color:#fff" onclick="deleteTemplate(${t.id})">删除</button>
+                    </div>
+                </div>
+                <div class="tpl-prompts">
+                    <div class="tpl-prompt"><strong>正向：</strong>${t.positive_prompt}</div>
+                    <div class="tpl-prompt"><strong>负向：</strong>${t.negative_prompt}</div>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    }).catch(() => {
+        grid.innerHTML = '<div class="error-text">加载失败</div>';
+    });
+}
+
+function showTemplateModal(tpl) {
+    editTemplateId = tpl ? tpl.id : null;
+    document.getElementById('template-modal-title').textContent = tpl ? '编辑模板' : '新增模板';
+    document.getElementById('tpl-name').value = tpl ? tpl.name : '';
+    document.getElementById('tpl-positive').value = tpl ? tpl.positive_prompt : '';
+    document.getElementById('tpl-negative').value = tpl ? tpl.negative_prompt : '';
+    // Load categories
+    const sel = document.getElementById('tpl-category');
+    sel.innerHTML = '';
+    fetch('/api/categories').then(r => r.json()).then(cats => {
+        cats.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c.id;
+            opt.textContent = c.icon + ' ' + c.name;
+            if (tpl && tpl.category === c.id) opt.selected = true;
+            sel.appendChild(opt);
+        });
+    });
+    document.getElementById('template-modal').style.display = 'flex';
+}
+
+function editTemplate(id) {
+    fetch('/api/admin/templates/' + id).then(r => r.json()).then(tpl => {
+        if (tpl.error) { alert(tpl.error); return; }
+        showTemplateModal(tpl);
+    });
+}
+
+document.getElementById('tpl-save-btn').addEventListener('click', async function() {
+    const data = {
+        name: document.getElementById('tpl-name').value.trim(),
+        category: document.getElementById('tpl-category').value,
+        positive_prompt: document.getElementById('tpl-positive').value.trim(),
+        negative_prompt: document.getElementById('tpl-negative').value.trim(),
+    };
+    if (!data.name || !data.positive_prompt || !data.negative_prompt) {
+        alert('请填写完整信息'); return;
+    }
+    const url = editTemplateId ? '/api/admin/templates/' + editTemplateId : '/api/admin/templates';
+    const method = editTemplateId ? 'PUT' : 'POST';
+    const res = await fetch(url, {method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
+    const result = await res.json();
+    if (result.error) { alert(result.error); return; }
+    closeModal('template-modal');
+    loadAdminTemplates();
+});
+
+async function deleteTemplate(id) {
+    if (!confirm('确定删除此模板？此操作不可撤销。')) return;
+    const res = await fetch('/api/admin/templates/' + id, {method: 'DELETE'});
+    const data = await res.json();
+    if (data.error) { alert(data.error); return; }
+    loadAdminTemplates();
+}
+
+function closeModal(id) {
+    document.getElementById(id).style.display = 'none';
+}
+
+loadAdminTemplates();
+</script>
+{% endblock %}

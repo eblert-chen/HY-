@@ -1,0 +1,1159 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-lg mx-auto px-4 pb-24" id="main-page" style="display:none">
+
+    <!-- ═══ Header ═══ -->
+    <div class="sticky top-0 z-40 -mx-4 px-4 pb-2 pt-3 bg-white/90 backdrop-blur-lg border-b border-gray-200">
+        <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xl font-bold bg-gradient-to-r from-cyan-300 to-cyan-500 bg-clip-text text-transparent">HUAYANG 视频</h2>
+            <div class="flex items-center gap-1">
+                <a href="/admin" class="btn btn-ghost btn-xs text-gray-600" id="admin-link" style="display:none">⚙️ 管理</a>
+                <button class="btn btn-ghost btn-xs text-gray-600" onclick="window.location.href='/profile'">👤 我的</button>
+            </div>
+        </div>
+        <div class="text-sm text-gray-600 mb-3 h-5 transition-opacity duration-300" id="typing-subtitle">上传照片，一键生成视频大片</div>
+        <!-- Credit Bar -->
+        <div class="flex items-center gap-3 bg-base-200/50 rounded-xl px-4 py-3 border border-gray-200">
+            <div class="flex-1">
+                <div class="text-xs text-gray-600">剩余积分</div>
+                <div class="text-lg font-bold text-gray-900" id="credit-balance">0</div>
+            </div>
+            <div class="flex-1">
+                <div class="text-xs text-gray-600">今日已用</div>
+                <div class="text-lg font-bold text-gray-900" id="credit-today">0</div>
+            </div>
+            <button class="btn btn-sm bg-gradient-to-r from-amber-500 to-orange-600 text-white border-none hover:from-amber-400 hover:to-orange-500 shadow-lg shadow-amber-500/20" id="recharge-btn">充值</button>
+        </div>
+    </div>
+
+    <!-- ═══ Wizard Steps ═══ -->
+    <ul class="steps w-full my-5 text-xs" id="wizard-bar">
+        <li class="step step-accent font-medium" data-step="1">选风格</li>
+        <li class="step" data-step="2">传图片</li>
+        <li class="step" data-step="3">调整</li>
+        <li class="step" data-step="4">生成</li>
+    </ul>
+
+    <!-- ═══ Step 1: Template Selection ═══ -->
+    <div class="step-content" data-step="1">
+        <div class="card bg-base-200/50 border border-gray-200 mb-3">
+            <div class="card-body p-4">
+                <h3 class="card-title text-sm">
+                    <span class="w-6 h-6 rounded-full bg-gradient-to-r from-cyan-500 to-cyan-700 text-white text-xs flex items-center justify-center">1</span>
+                    选择场景和视频风格
+                </h3>
+                <div class="flex flex-wrap gap-2 mt-3" id="category-tabs"></div>
+                <div class="flex flex-wrap gap-2 mt-2" id="subcategory-bar" style="display:none"></div>
+                <div class="grid grid-cols-3 gap-2 mt-3" id="template-grid" style="display:none">
+                    <div class="col-span-3 text-center py-8 text-gray-600">
+                        <div class="loading loading-dots loading-md"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Image Guides -->
+        <div class="card bg-base-200/50 border border-gray-200 mb-3" id="image-guides-section" style="display:none">
+            <div class="card-body p-4">
+                <h3 class="card-title text-sm text-gray-600">📷 拍摄参考示例</h3>
+                <div class="grid grid-cols-3 gap-2 mt-2" id="image-guides-grid"></div>
+            </div>
+        </div>
+
+        <button class="btn btn-accent w-full" id="step1-next" disabled>选择模板后继续 →</button>
+    </div>
+
+    <!-- ═══ Step 2: Upload ═══ -->
+    <div class="step-content" data-step="2" style="display:none">
+        <div class="card bg-base-200/50 border border-gray-200 mb-3">
+            <div class="card-body p-4">
+                <h3 class="card-title text-sm">
+                    <span class="w-6 h-6 rounded-full bg-gradient-to-r from-cyan-500 to-cyan-700 text-white text-xs flex items-center justify-center">2</span>
+                    上传实拍图片（1-8张）
+                </h3>
+                <div id="upload-zone" class="mt-3 border-2 border-dashed border-gray-300/50 rounded-xl py-10 text-center cursor-pointer transition-all hover:border-cyan-500/50 hover:bg-cyan-500/5 active:scale-[0.99]">
+                    <div class="text-4xl mb-2 animate-bounce">📤</div>
+                    <div class="text-sm font-medium text-gray-600">点击选择或拖拽图片到这里</div>
+                    <div class="text-xs text-gray-600 mt-1">支持 JPG/PNG/HEIC/WebP · 单张不超过 10MB</div>
+                    <input type="file" id="file-input" accept=".jpg,.jpeg,.png,.heic,.webp" multiple hidden>
+                </div>
+                <div class="grid grid-cols-4 gap-2 mt-3" id="preview-grid"></div>
+                <div class="text-sm mt-2" id="upload-status"></div>
+            </div>
+        </div>
+        <button class="btn btn-accent w-full" id="step2-next" disabled>上传图片后继续 →</button>
+        <button class="btn btn-ghost w-full text-gray-600 mt-1" id="step2-back">← 返回选择模板</button>
+    </div>
+
+    <!-- ═══ Step 3: Confirm ═══ -->
+    <div class="step-content" data-step="3" style="display:none">
+        <div class="card bg-base-200/50 border border-gray-200 mb-3">
+            <div class="card-body p-4">
+                <h3 class="card-title text-sm">
+                    <span class="w-6 h-6 rounded-full bg-gradient-to-r from-cyan-500 to-cyan-700 text-white text-xs flex items-center justify-center">3</span>
+                    确认信息
+                </h3>
+                <div class="flex items-center gap-3 mt-3">
+                    <div class="w-[72px] h-10 rounded-lg overflow-hidden bg-base-300 flex-shrink-0">
+                        <video id="confirm-template-preview" class="w-full h-full object-cover" muted loop playsinline></video>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div id="confirm-template-name" class="font-semibold text-sm text-gray-900"></div>
+                        <div id="confirm-template-category" class="text-xs text-gray-600"></div>
+                    </div>
+                    <button class="btn btn-sm btn-ghost text-gray-600" id="change-template-btn">更换</button>
+                </div>
+                <div id="confirm-image-count" class="text-xs text-gray-600 mt-2"></div>
+            </div>
+        </div>
+        <div class="card bg-base-200/50 border border-gray-200 mb-3">
+            <div class="card-body p-4">
+                <h3 class="card-title text-sm text-gray-600">🤖 选择生成模型</h3>
+                <div id="model-selector" class="mt-2"></div>
+                <div id="model-info" class="text-xs text-gray-600 text-center mt-1"></div>
+            </div>
+        </div>
+        <button class="btn btn-accent w-full" id="step3-next">确认，开始生成 →</button>
+        <button class="btn btn-ghost w-full text-gray-600 mt-1" id="step3-back">← 返回修改图片</button>
+    </div>
+
+    <!-- ═══ Step 4: Generate ═══ -->
+    <div class="step-content" data-step="4" style="display:none">
+        <div class="card bg-base-200/50 border border-gray-200 mb-3">
+            <div class="card-body p-4">
+                <h3 class="card-title text-sm">
+                    <span class="w-6 h-6 rounded-full bg-gradient-to-r from-cyan-500 to-cyan-700 text-white text-xs flex items-center justify-center">4</span>
+                    生成视频
+                </h3>
+                <div id="model-selector" class="mt-2"></div>
+                <div id="model-info" class="text-xs text-gray-600 text-center mt-1"></div>
+                <button class="btn btn-accent w-full mt-3 relative overflow-hidden" id="generate-btn" disabled>
+                    生成视频
+                </button>
+                <div id="generate-status" class="text-sm text-center mt-3 text-gray-600"></div>
+                <div id="progress-bar-wrap" class="w-full h-1 bg-base-300 rounded-full mt-2 overflow-hidden" style="display:none">
+                    <div id="progress-bar-fill" class="h-full bg-gradient-to-r from-cyan-500 to-cyan-400 rounded-full w-0 transition-all duration-500"></div>
+                </div>
+            </div>
+        </div>
+        <button class="btn btn-ghost w-full text-gray-600 mt-1" id="step4-back">← 返回确认页面</button>
+    </div>
+
+    <!-- ═══ Recommended ═══ -->
+    <div class="card bg-base-200/50 border border-gray-200 mb-3">
+        <div class="card-body p-4">
+            <h3 class="card-title text-sm text-gray-600">🔥 热门推荐</h3>
+            <div class="grid grid-cols-3 gap-2 mt-2" id="recommended-grid"></div>
+        </div>
+    </div>
+
+    <!-- ═══ Task History ═══ -->
+    <div class="card bg-base-200/50 border border-gray-200 mb-3">
+        <div class="card-body p-4">
+            <div class="flex items-center justify-between cursor-pointer" id="history-toggle">
+                <h3 class="card-title text-sm text-gray-600">📋 生成记录</h3>
+                <span class="text-xs text-gray-600" id="history-count"></span>
+            </div>
+            <div class="flex flex-wrap gap-1 mt-2" id="task-filter-bar">
+                <button class="btn btn-xs btn-ghost btn-active text-cyan-400" data-filter="all">全部</button>
+                <button class="btn btn-xs btn-ghost text-gray-600" data-filter="completed">已完成</button>
+                <button class="btn btn-xs btn-ghost text-gray-600" data-filter="running">进行中</button>
+                <button class="btn btn-xs btn-ghost text-gray-600" data-filter="failed">失败</button>
+            </div>
+            <div id="task-list" class="mt-3">
+                <div class="text-center py-8 text-gray-600 text-sm">
+                    <div class="text-3xl mb-2">🎬</div>
+                    暂无生成记录
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Login prompt -->
+<div class="min-h-screen flex flex-col items-center justify-center px-4" id="login-prompt">
+    <div class="text-center mb-8">
+        <div class="relative inline-block">
+            <div class="w-24 h-24 mx-auto rounded-full bg-gradient-to-br from-accent/20 to-accent/5 flex items-center justify-center mb-4 ring-1 ring-white/10">
+                <span class="text-4xl font-black bg-gradient-to-r from-cyan-400 to-cyan-600 bg-clip-text text-transparent">H</span>
+            </div>
+            <div class="absolute -top-2 -right-2 w-20 h-20 bg-accent/20 rounded-full blur-xl -z-10"></div>
+        </div>
+        <h1 class="text-3xl font-bold bg-gradient-to-r from-cyan-300 to-cyan-500 bg-clip-text text-transparent">HUAYANG 视频</h1>
+        <p class="text-gray-600 text-sm mt-2">上传照片，AI 一键生成视频</p>
+    </div>
+    <button class="btn btn-accent w-full max-w-xs" onclick="window.location.href='/login'">登录 / 注册</button>
+</div>
+
+<!-- ═══ Template Preview Modal ═══ -->
+<dialog id="preview-modal" class="modal">
+    <div class="modal-box bg-base-300 border border-gray-300/50 max-w-lg p-0 overflow-hidden">
+        <div class="relative bg-black">
+            <video id="preview-video" class="w-full aspect-video object-contain" controls autoplay playsinline preload="auto"></video>
+            <button class="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/60 text-white flex items-center justify-center text-lg hover:bg-black/80" onclick="document.getElementById('preview-modal').close()">&times;</button>
+        </div>
+        <div class="p-5">
+            <h3 id="preview-template-name" class="text-lg font-bold text-gray-900 mb-1"></h3>
+            <p id="preview-template-category" class="text-sm text-gray-600 mb-3"></p>
+            <div class="flex flex-wrap gap-1.5 mb-4" id="preview-template-guides"></div>
+            <div class="flex gap-2">
+                <button class="btn btn-accent flex-1" id="preview-select-btn">选择此模板</button>
+                <button class="btn btn-ghost text-gray-600" onclick="document.getElementById('preview-modal').close()">关闭</button>
+            </div>
+        </div>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+        <button>close</button>
+    </form>
+</dialog>
+
+<!-- ═══ Share Modal ═══ -->
+<dialog id="share-modal" class="modal">
+    <div class="modal-box bg-base-300 border border-gray-300/50 max-w-lg">
+        <h3 class="font-bold text-lg mb-3">✨ 一键发布</h3>
+        <div class="w-full aspect-video bg-black rounded-xl overflow-hidden border border-gray-200 mb-3">
+            <video id="share-video" class="w-full h-full object-contain" controls playsinline preload="metadata"></video>
+        </div>
+        <label class="text-sm font-medium text-gray-600 mb-1 block">发布文案（可编辑）</label>
+        <textarea id="share-caption-text" class="textarea textarea-bordered bg-base-200 w-full h-28 text-sm" rows="4"></textarea>
+        <div id="share-tags" class="flex flex-wrap gap-1 my-2"></div>
+        <button id="share-ai-btn" class="btn btn-sm w-full mb-2 bg-purple-500/10 border-purple-500/20 text-purple-400 hover:bg-purple-500/20">
+            ✨ AI 生成文案
+        </button>
+        <div class="flex gap-2 mb-2">
+            <button id="share-download-btn" class="btn btn-sm flex-1 bg-base-200 border-gray-300/50">⬇️ 下载视频</button>
+            <button id="share-copy-btn" class="btn btn-sm flex-1 bg-base-200 border-gray-300/50">📋 复制文案</button>
+        </div>
+        <button id="share-send-btn" class="btn btn-accent w-full mb-2">📤 分享到微信 / 抖音</button>
+        <p class="text-xs text-gray-600 text-center">下载视频后发到手机，从相册分享到朋友圈更简单</p>
+        <div class="modal-action">
+            <button class="btn btn-ghost btn-sm" onclick="document.getElementById('share-modal').close()">关闭</button>
+        </div>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+        <button>close</button>
+    </form>
+</dialog>
+
+<script>
+const API = '';
+let uploadedFiles = [];
+let selectedTemplateId = null;
+let allCategories = [];
+let allTemplates = {};
+let costPerTask = 10;
+let currentStep = 1;
+let taskFilter = 'all';
+let pollingTimers = {};
+let selectedSubCategory = null;
+let availableModels = [];
+let selectedModelId = 'siliconflow';
+const MODEL_NAMES = { siliconflow: 'Wan2.2', kuailema: '快乐马', kling: '可灵', seedance15: 'Sd1.5', seedance20: 'Sd2.0' };
+const SUB_CATEGORY_NAMES = {
+    daily: '日常陪伴', outdoor: '户外探索', memory: '成长纪念',
+    cat: '猫咪', dog: '狗狗', general: '综合',
+    city: '城市漫步', nature: '自然风光', vacation: '度假时光',
+    food: '美食探店', artsy: '文艺生活', trending: '抖音爆款',
+};
+
+// ─── Login Check ───────────────────────────────
+
+async function checkLogin() {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+            const res = await fetch(API + '/api/user/info');
+            if (res.ok) {
+                document.getElementById('login-prompt').style.display = 'none';
+                document.getElementById('main-page').style.display = 'block';
+                loadUserInfo();
+                loadModels();
+                loadCategories();
+                loadTasks();
+                loadRecommendedTemplates();
+                return true;
+            }
+        } catch(e) {}
+        if (attempt < 3) await new Promise(r => setTimeout(r, 300 * attempt));
+    }
+    document.getElementById('login-prompt').style.display = 'flex';
+    return false;
+}
+
+// ─── Typing Subtitle ───────────────────────────
+
+const SUBTITLES = [
+    '上传照片，一键生成视频大片',
+    '选风格 → 传照片 → AI 生成',
+    '31 种视频风格，四大热门场景',
+    '亲子 · 宠物 · 旅行 · 探店'
+];
+let subIdx = 0;
+setInterval(() => {
+    subIdx = (subIdx + 1) % SUBTITLES.length;
+    const el = document.getElementById('typing-subtitle');
+    el.style.opacity = '0';
+    setTimeout(() => {
+        el.textContent = SUBTITLES[subIdx];
+        el.style.opacity = '1';
+    }, 300);
+}, 5000);
+
+// ─── Wizard Navigation ─────────────────────────
+
+function goToStep(step) {
+    currentStep = step;
+    document.querySelectorAll('.step-content').forEach(el => {
+        el.style.display = el.dataset.step == step ? 'block' : 'none';
+    });
+    document.querySelectorAll('.steps .step').forEach(el => {
+        const s = parseInt(el.dataset.step);
+        el.classList.toggle('step-accent', s === step);
+        el.classList.toggle('font-medium', s === step);
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (step === 4) updateGenerateBtn();
+}
+
+document.getElementById('step1-next').addEventListener('click', () => {
+    if (selectedTemplateId) goToStep(2);
+});
+document.getElementById('step2-next').addEventListener('click', () => {
+    if (uploadedFiles.length >= 1) goToStep(3);
+});
+document.getElementById('step3-next').addEventListener('click', () => {
+    goToStep(4);
+    document.getElementById('generate-btn').click();
+});
+document.getElementById('step2-back').addEventListener('click', () => goToStep(1));
+document.getElementById('step3-back').addEventListener('click', () => goToStep(2));
+document.getElementById('step4-back').addEventListener('click', () => goToStep(3));
+document.getElementById('change-template-btn').addEventListener('click', () => goToStep(1));
+
+// ─── User Info ─────────────────────────────────
+
+async function loadUserInfo() {
+    try {
+        const res = await fetch(API + '/api/user/info');
+        const data = await res.json();
+        document.getElementById('credit-balance').textContent = data.credits;
+        document.getElementById('credit-today').textContent = data.daily_used;
+        if (data.role === 'admin') {
+            document.getElementById('admin-link').style.display = 'inline-flex';
+        }
+    } catch(e) {}
+}
+
+// ─── Models ────────────────────────────────────
+
+async function loadModels() {
+    try {
+        const res = await fetch(API + '/api/models');
+        availableModels = await res.json();
+        if (availableModels.length > 0) {
+            selectedModelId = availableModels[0].id;
+            renderModelSelector();
+        }
+    } catch(e) {}
+}
+
+const MODEL_META = {
+    siliconflow: { tags: ['fast'], tagLabels: { fast: '⚡ 快速' }, recommend: '性价比之选' },
+    kuailema: { tags: ['audio', 'fast'], tagLabels: { audio: '🎵 带音频', fast: '⚡ 快速' }, recommend: '' },
+    seedance15: { tags: ['audio', 'fast'], tagLabels: { audio: '🎵 带音频', fast: '⚡ 轻量' }, recommend: '' },
+    seedance20: { tags: ['audio', 'hq'], tagLabels: { audio: '🎵 带音频', hq: '✨ 新版' }, recommend: '最新推荐' },
+    kling: { tags: ['audio', 'hq'], tagLabels: { audio: '🎵 带音频', hq: '✨ 高清' }, recommend: '' },
+};
+
+function renderModelSelector() {
+    const containers = document.querySelectorAll('#model-selector');
+    if (!containers.length || availableModels.length === 0) return;
+    const html = availableModels.map(m => {
+        const meta = MODEL_META[m.id] || { tags: [], tagLabels: {}, recommend: '' };
+        const tags = meta.tags.map(t => `<span class="text-xs px-2 py-0.5 rounded ${t === 'audio' ? 'bg-green-500/10 text-green-400' : t === 'fast' ? 'bg-cyan-500/10 text-cyan-400' : t === 'hq' ? 'bg-purple-500/10 text-purple-400' : 'bg-amber-500/10 text-amber-400'}">${meta.tagLabels[t] || t}</span>`).join('');
+        const isActive = m.id === selectedModelId;
+        return `
+            <div class="flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all border ${isActive ? 'border-cyan-500 bg-cyan-500/10 shadow-sm shadow-cyan-500/10' : 'border-gray-200 bg-base-200/50 hover:border-cyan-500/30'}" data-model="${m.id}">
+                ${meta.recommend ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-gradient-to-r from-green-500 to-emerald-600 text-white font-medium ml-auto absolute top-0 right-0">${meta.recommend}</span>` : ''}
+                <div class="flex-1 min-w-0 relative">
+                    <div class="font-semibold text-sm text-gray-900">${m.name}</div>
+                    <div class="flex gap-1 mt-1">${tags}</div>
+                </div>
+                <div class="text-right flex-shrink-0">
+                    <div class="font-bold text-sm bg-gradient-to-r from-amber-400 to-orange-500 bg-clip-text text-transparent">${m.credits} 积分</div>
+                    <div class="text-xs text-gray-600">≈ ¥${(m.credits * 0.099).toFixed(1)}</div>
+                </div>
+            </div>
+        `;
+    }).join('');
+    containers.forEach(c => { c.innerHTML = html; });
+    document.querySelectorAll('[data-model]').forEach(card => {
+        card.addEventListener('click', () => {
+            selectedModelId = card.dataset.model;
+            document.querySelectorAll('[data-model]').forEach(c => c.className = card.className.replace(/border-cyan-500 bg-cyan-500\/10 shadow-sm shadow-cyan-500\/10/g, ''));
+            card.className = card.className.replace(/border-white\/5 bg-base-200\/50/g, '');
+            renderModelSelector(); // simpler: just re-render
+            updateGenerateBtn();
+        });
+    });
+}
+
+// ─── Upload ────────────────────────────────────
+
+const uploadZone = document.getElementById('upload-zone');
+const fileInput = document.getElementById('file-input');
+if (uploadZone) {
+    uploadZone.addEventListener('click', () => fileInput.click());
+    uploadZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadZone.classList.add('border-cyan-500', 'bg-cyan-500/5');
+    });
+    uploadZone.addEventListener('dragleave', () => {
+        uploadZone.classList.remove('border-cyan-500', 'bg-cyan-500/5');
+    });
+    uploadZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadZone.classList.remove('border-cyan-500', 'bg-cyan-500/5');
+        handleFiles(e.dataTransfer.files);
+    });
+}
+fileInput.addEventListener('change', () => {
+    if (fileInput.files) handleFiles(fileInput.files);
+    fileInput.value = '';
+});
+
+function handleFiles(files) {
+    const remaining = 8 - uploadedFiles.length;
+    const toAdd = Math.min(files.length, remaining);
+    for (let i = 0; i < toAdd; i++) {
+        uploadedFiles.push(files[i]);
+    }
+    updatePreview();
+    updateStep2Btn();
+}
+
+function removeFile(index) {
+    uploadedFiles.splice(index, 1);
+    updatePreview();
+    updateStep2Btn();
+}
+
+let dragIndex = null;
+
+function updatePreview() {
+    const grid = document.getElementById('preview-grid');
+    const status = document.getElementById('upload-status');
+    if (!grid) return;
+    grid.innerHTML = '';
+    uploadedFiles.forEach((f, i) => {
+        const url = URL.createObjectURL(f);
+        const div = document.createElement('div');
+        div.className = 'relative aspect-square rounded-lg overflow-hidden bg-base-300 border border-gray-200 cursor-grab transition-transform hover:scale-[1.02]';
+        div.draggable = true;
+        div.dataset.index = i;
+        div.innerHTML = `
+            <img src="${url}" alt="图片${i+1}" class="w-full h-full object-cover pointer-events-none">
+            <button class="remove-btn absolute top-1 right-1 w-6 h-6 bg-black/60 rounded-full text-white text-xs flex items-center justify-center hover:bg-red-500 z-10">&times;</button>
+            <div class="absolute bottom-1 left-1 text-[10px] text-white bg-black/50 px-1.5 py-0.5 rounded">${i+1}</div>
+        `;
+        div.addEventListener('dragstart', (e) => {
+            dragIndex = i;
+            div.classList.add('opacity-50');
+            e.dataTransfer.effectAllowed = 'move';
+        });
+        div.addEventListener('dragend', () => {
+            div.classList.remove('opacity-50');
+            dragIndex = null;
+        });
+        div.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; });
+        div.addEventListener('drop', (e) => {
+            e.preventDefault();
+            if (dragIndex !== null && dragIndex !== i) {
+                const [moved] = uploadedFiles.splice(dragIndex, 1);
+                const targetIdx = i > dragIndex ? i - 1 : i;
+                uploadedFiles.splice(targetIdx, 0, moved);
+                updatePreview();
+                updateStep2Btn();
+            }
+        });
+        div.querySelector('.remove-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            removeFile(parseInt(e.target.dataset.index));
+        });
+        grid.appendChild(div);
+    });
+    if (status) {
+        status.textContent = uploadedFiles.length >= 8 ? '已达到最大图片数量' : '';
+        status.className = 'text-sm mt-2 ' + (uploadedFiles.length >= 8 ? 'text-amber-400' : '');
+    }
+}
+
+function updateStep2Btn() {
+    const btn = document.getElementById('step2-next');
+    if (!btn) return;
+    btn.disabled = uploadedFiles.length < 1;
+    btn.textContent = uploadedFiles.length >= 1 ? `确认 ${uploadedFiles.length} 张图片 →` : '请至少上传 1 张图片';
+}
+
+// ─── Categories & Templates ────────────────────
+
+async function loadCategories() {
+    try {
+        const res = await fetch(API + '/api/categories');
+        allCategories = await res.json();
+        const tabs = document.getElementById('category-tabs');
+        if (!tabs) return;
+        tabs.innerHTML = '';
+        allCategories.forEach((c, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'btn btn-sm ' + (i === 0 ? 'btn-accent' : 'btn-ghost text-gray-600');
+            btn.dataset.category = c.id;
+            btn.innerHTML = `${c.icon} ${c.name}`;
+            btn.addEventListener('click', () => selectCategory(c.id));
+            tabs.appendChild(btn);
+            allTemplates[c.id] = c.templates;
+        });
+        if (allCategories.length > 0) {
+            renderTemplates(allCategories[0].templates);
+        }
+    } catch(e) {
+        const tabs = document.getElementById('category-tabs');
+        if (tabs) tabs.innerHTML = '<div class="text-error text-sm py-4">加载场景分类失败</div>';
+    }
+}
+
+function selectCategory(categoryId) {
+    document.querySelectorAll('#category-tabs .btn').forEach(b => {
+        b.classList.toggle('btn-accent', b.dataset.category === categoryId);
+        b.classList.toggle('btn-ghost', b.dataset.category !== categoryId);
+        b.classList.toggle('text-gray-600', b.dataset.category !== categoryId);
+    });
+    selectedTemplateId = null;
+    selectedSubCategory = null;
+    document.getElementById('step1-next').disabled = true;
+    document.getElementById('image-guides-section').style.display = 'none';
+    const cat = allCategories.find(c => c.id === categoryId);
+    if (cat) {
+        renderSubCategories(cat.templates);
+        renderTemplates(cat.templates);
+    }
+}
+
+function renderSubCategories(templates) {
+    const bar = document.getElementById('subcategory-bar');
+    if (!bar) return;
+    const subs = [...new Set(templates.map(t => t.sub_category))];
+    if (subs.length <= 1) { bar.style.display = 'none'; return; }
+    bar.style.display = 'flex';
+    bar.innerHTML = '';
+    const allBtn = document.createElement('button');
+    allBtn.className = 'btn btn-xs btn-ghost btn-active text-cyan-400';
+    allBtn.textContent = '全部';
+    allBtn.addEventListener('click', () => { selectedSubCategory = null; renderTemplates(templates); });
+    bar.appendChild(allBtn);
+    subs.forEach(sc => {
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-xs btn-ghost text-gray-600';
+        btn.textContent = SUB_CATEGORY_NAMES[sc] || sc;
+        btn.dataset.sub = sc;
+        btn.addEventListener('click', () => {
+            selectedSubCategory = sc;
+            bar.querySelectorAll('.btn').forEach(b => {
+                b.classList.toggle('text-cyan-400', b.dataset.sub === sc || (!b.dataset.sub && selectedSubCategory === null));
+                b.classList.toggle('btn-active', b.dataset.sub === sc || (!b.dataset.sub && selectedSubCategory === null));
+            });
+            renderTemplates(templates);
+        });
+        bar.appendChild(btn);
+    });
+}
+
+function renderTemplates(templates) {
+    const grid = document.getElementById('template-grid');
+    if (!grid) return;
+    grid.style.display = 'grid';
+    grid.innerHTML = '';
+    const filtered = selectedSubCategory
+        ? templates.filter(t => t.sub_category === selectedSubCategory)
+        : templates;
+    filtered.forEach(t => {
+        const div = document.createElement('div');
+        const isSelected = t.id === selectedTemplateId;
+        div.className = 'card bg-base-300/50 border cursor-pointer transition-all hover:-translate-y-1 hover:shadow-lg group ' + (isSelected ? 'border-cyan-500 shadow-cyan-500/10 ring-1 ring-cyan-500/30' : 'border-gray-200');
+        div.dataset.id = t.id;
+        div.innerHTML = `
+            <div class="aspect-video rounded-t-xl overflow-hidden bg-base-300 relative">
+                <video src="/static/previews/template_${t.id}_preview.mp4" class="w-full h-full object-cover pointer-events-none" autoplay muted loop playsinline preload="metadata"></video>
+                <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all flex items-center justify-center">
+                    <div class="w-10 h-10 rounded-full bg-white/90 text-gray-900 flex items-center justify-center text-lg opacity-0 group-hover:opacity-100 transition-all translate-y-2 group-hover:translate-y-0 shadow-lg">
+                        ▶
+                    </div>
+                </div>
+            </div>
+            <div class="p-1.5 text-center">
+                <div class="text-xs ${isSelected ? 'text-cyan-400 font-medium' : 'text-gray-600'} truncate">${t.name}${isSelected ? ' ✓' : ''}</div>
+            </div>
+        `;
+        div.addEventListener('click', () => showPreview(t.id, templates));
+        grid.appendChild(div);
+    });
+}
+
+// ─── Template Preview Modal ────────────────────
+
+let previewTemplates = [];
+
+function showPreview(id, templates) {
+    previewTemplates = templates;
+    const t = templates.find(tm => tm.id === id);
+    if (!t) return;
+
+    const dialog = document.getElementById('preview-modal');
+    document.getElementById('preview-video').src = `/static/previews/template_${id}_preview.mp4`;
+    document.getElementById('preview-template-name').textContent = t.name || '未命名';
+    // Find category name
+    let catName = '';
+    for (const cat of allCategories) {
+        if (cat.templates.some(tm => tm.id === id)) {
+            catName = cat.icon + ' ' + cat.name;
+            break;
+        }
+    }
+    document.getElementById('preview-template-category').textContent = catName;
+
+    // Load image guides
+    const guidesEl = document.getElementById('preview-template-guides');
+    guidesEl.innerHTML = '';
+    fetch(API + '/api/templates/' + id).then(r => r.json()).then(data => {
+        const guides = data.image_guides || [];
+        guides.forEach(g => {
+            const span = document.createElement('span');
+            span.className = 'text-xs px-2 py-1 rounded-lg bg-base-200 text-gray-600 border border-gray-200';
+            span.textContent = g;
+            guidesEl.appendChild(span);
+        });
+    }).catch(() => {});
+
+    document.getElementById('preview-select-btn').onclick = () => {
+        selectTemplate(id, templates);
+        dialog.close();
+    };
+    dialog.showModal();
+}
+
+function selectTemplate(id, templates) {
+    selectedTemplateId = id;
+    // Re-render grid to show checkmark on selected template
+    renderTemplates(templates);
+    document.getElementById('step1-next').disabled = false;
+    document.getElementById('step1-next').textContent = '已选择 · 下一步 →';
+    showImageGuides(id);
+    updateConfirmStep(id, templates);
+}
+
+function updateConfirmStep(id, templates) {
+    const t = templates.find(t => t.id === id);
+    if (!t) return;
+    document.getElementById('confirm-template-name').textContent = t.name || '未命名模板';
+    document.getElementById('confirm-template-preview').src = '/static/previews/template_' + id + '_preview.mp4';
+    for (const cat of allCategories) {
+        if (cat.templates.some(tm => tm.id === id)) {
+            document.getElementById('confirm-template-category').textContent = cat.icon + ' ' + cat.name;
+            break;
+        }
+    }
+}
+
+function showImageGuides(templateId) {
+    fetch(API + '/api/templates/' + templateId).then(r => r.json()).then(data => {
+        const guides = data.image_guides || [];
+        const grid = document.getElementById('image-guides-grid');
+        const section = document.getElementById('image-guides-section');
+        if (!grid || !section) return;
+        if (guides.length === 0) { section.style.display = 'none'; return; }
+        section.style.display = 'block';
+        grid.innerHTML = '';
+        guides.forEach((label, i) => {
+            const div = document.createElement('div');
+            div.className = 'text-center border border-gray-200 rounded-lg p-3 bg-base-300/30';
+            div.innerHTML = `
+                <div class="aspect-[4/3] rounded flex items-center justify-center text-lg font-bold text-cyan-400 mb-1 border border-gray-200" style="background:linear-gradient(135deg,rgba(255,255,255,0.06),rgba(255,255,255,0.03))">${i + 1}</div>
+                <div class="text-xs text-gray-600">${label}</div>
+            `;
+            grid.appendChild(div);
+        });
+    }).catch(() => {});
+}
+
+// ─── Recommended Templates ─────────────────────
+
+function loadRecommendedTemplates() {
+    const hot = [1, 6, 12, 7, 19, 14];
+    const grid = document.getElementById('recommended-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    fetch(API + '/api/categories').then(r => r.json()).then(cats => {
+        const all = cats.flatMap(c => c.templates);
+        const selected = hot.map(id => all.find(t => t.id === id)).filter(Boolean);
+        selected.forEach(t => {
+            const div = document.createElement('div');
+            div.className = 'card bg-base-300/50 border border-gray-200 cursor-pointer transition-all hover:-translate-y-1';
+            div.dataset.id = t.id;
+            div.innerHTML = `
+                <div class="relative">
+                    <span class="absolute top-1 right-1 text-[10px] px-1.5 py-0.5 rounded bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold z-10">🔥</span>
+                    <div class="aspect-video rounded-t-xl overflow-hidden bg-base-300">
+                        <video src="/static/previews/template_${t.id}_preview.mp4" autoplay muted loop playsinline preload="metadata" class="w-full h-full object-cover pointer-events-none"></video>
+                    </div>
+                </div>
+                <div class="p-1.5 text-center">
+                    <div class="text-xs text-gray-600 truncate">${t.name}</div>
+                </div>
+            `;
+            div.addEventListener('click', () => {
+                for (const cat of allCategories) {
+                    if (cat.templates.some(tm => tm.id === t.id)) {
+                        selectCategory(cat.id);
+                        setTimeout(() => showPreview(t.id, cat.templates), 150);
+                        break;
+                    }
+                }
+            });
+            grid.appendChild(div);
+        });
+    }).catch(() => {});
+}
+
+// ─── Generate ──────────────────────────────────
+
+function updateGenerateBtn() {
+    const btn = document.getElementById('generate-btn');
+    const status = document.getElementById('generate-status');
+    const model = availableModels.find(m => m.id === selectedModelId) || availableModels[0];
+    const cost = model ? model.credits : 10;
+    if (uploadedFiles.length < 1) {
+        btn.disabled = true;
+        btn.innerHTML = '上传图片后自动生成';
+        if (status) status.textContent = '';
+    } else if (!selectedTemplateId) {
+        btn.disabled = true;
+        btn.innerHTML = '请先选择模板';
+    } else {
+        btn.disabled = false;
+        btn.innerHTML = '🚀 生成视频（消耗 ' + cost + ' 积分）';
+        const info = document.getElementById('model-info');
+        if (info && model) {
+            info.textContent = model.has_audio ? '🎵 该模型自带背景音乐，直接出片' : '🔇 该模型无音频，可下载后自行配乐';
+        }
+    }
+}
+
+document.getElementById('generate-btn').addEventListener('click', async function() {
+    if (this.disabled) return;
+    this.disabled = true;
+    this.innerHTML = '<span class="loading loading-spinner loading-sm"></span> 提交中...';
+    document.getElementById('progress-bar-wrap').style.display = 'block';
+    document.getElementById('progress-bar-fill').style.width = '10%';
+
+    const formData = new FormData();
+    uploadedFiles.forEach(f => formData.append('images', f));
+    formData.append('template_id', selectedTemplateId);
+    formData.append('model_id', selectedModelId);
+
+    try {
+        const res = await fetch(API + '/api/task/create', {
+            method: 'POST',
+            body: formData,
+        });
+        const data = await res.json();
+        if (data.error) {
+            document.getElementById('generate-status').textContent = '❌ ' + data.error;
+            document.getElementById('generate-status').className = 'text-sm text-center mt-3 text-red-400';
+            this.innerHTML = '🚀 生成视频（消耗 ' + (availableModels.find(m => m.id === selectedModelId)?.credits || 10) + ' 积分）';
+            this.disabled = false;
+            document.getElementById('progress-bar-wrap').style.display = 'none';
+            return;
+        }
+        document.getElementById('generate-status').textContent = '✅ 已提交，正在排队生成...';
+        document.getElementById('generate-status').className = 'text-sm text-center mt-3 text-green-400';
+        document.getElementById('progress-bar-fill').style.width = '30%';
+
+        const fileCount = uploadedFiles.length;
+        uploadedFiles = [];
+        updatePreview();
+        updateStep2Btn();
+        loadUserInfo();
+        updateGenerateBtn();
+        pollTask(data.task_id);
+    } catch(e) {
+        document.getElementById('generate-status').textContent = '❌ 提交失败，请重试';
+        document.getElementById('generate-status').className = 'text-sm text-center mt-3 text-red-400';
+        this.innerHTML = '🚀 重新生成';
+        this.disabled = false;
+        document.getElementById('progress-bar-wrap').style.display = 'none';
+    }
+});
+
+function pollTask(taskId) {
+    let progress = 30;
+    const interval = setInterval(async () => {
+        try {
+            const res = await fetch(API + '/api/task/' + taskId);
+            const data = await res.json();
+            if (data.status === 'completed') {
+                clearInterval(interval);
+                document.getElementById('progress-bar-fill').style.width = '100%';
+                setTimeout(() => {
+                    document.getElementById('generate-status').textContent = '🎉 生成完成！';
+                    document.getElementById('generate-status').className = 'text-sm text-center mt-3 text-green-400';
+                }, 300);
+                document.getElementById('generate-btn').innerHTML = '🎉 生成完成，查看下方';
+                loadTasks();
+            } else if (data.status === 'failed') {
+                clearInterval(interval);
+                document.getElementById('progress-bar-fill').style.width = '100%';
+                document.getElementById('progress-bar-fill').style.background = 'linear-gradient(90deg, #ef4444, #dc2626)';
+                document.getElementById('generate-status').textContent = '❌ 生成失败: ' + (data.error_msg || '未知错误');
+                document.getElementById('generate-status').className = 'text-sm text-center mt-3 text-red-400';
+                document.getElementById('generate-btn').innerHTML = '🚀 重新生成';
+                document.getElementById('generate-btn').disabled = false;
+                loadUserInfo();
+                loadTasks();
+            } else {
+                progress = Math.min(progress + 8, 85);
+                document.getElementById('progress-bar-fill').style.width = progress + '%';
+                document.getElementById('generate-status').textContent = '⏳ 生成中...';
+                document.getElementById('generate-status').className = 'text-sm text-center mt-3 text-cyan-400';
+            }
+        } catch(e) {
+            clearInterval(interval);
+        }
+    }, 2000);
+    pollingTimers[taskId] = interval;
+}
+
+// ─── Task History ──────────────────────────────
+
+document.getElementById('task-filter-bar').addEventListener('click', function(e) {
+    const btn = e.target.closest('[data-filter]');
+    if (!btn) return;
+    this.querySelectorAll('[data-filter]').forEach(b => {
+        b.classList.remove('btn-active', 'text-cyan-400');
+    });
+    btn.classList.add('btn-active', 'text-cyan-400');
+    taskFilter = btn.dataset.filter;
+    loadTasks();
+});
+
+async function loadTasks() {
+    try {
+        const res = await fetch(API + '/api/tasks');
+        let tasks = await res.json();
+        const list = document.getElementById('task-list');
+        if (taskFilter !== 'all') {
+            tasks = tasks.filter(t => t.status === taskFilter);
+        }
+        document.getElementById('history-count').textContent = '共 ' + tasks.length + ' 条';
+        if (tasks.length === 0) {
+            list.innerHTML = '<div class="text-center py-8 text-gray-600 text-sm"><div class="text-3xl mb-2">🎬</div>暂无生成记录</div>';
+            return;
+        }
+        list.innerHTML = '';
+        tasks.forEach(t => {
+            const statusBadge = t.status === 'completed' ? '<span class="badge badge-sm badge-success">✅ 已完成</span>' :
+                               t.status === 'running' ? '<span class="badge badge-sm badge-info">⏳ 生成中</span>' :
+                               t.status === 'queued' ? '<span class="badge badge-sm badge-warning">⏳ 排队中</span>' :
+                               '<span class="badge badge-sm badge-error">❌ 失败</span>';
+            const thumbHtml = t.template_id
+                ? `<video src="/static/previews/template_${t.template_id}_preview.mp4" muted loop playsinline class="w-full h-full object-cover pointer-events-none"></video>`
+                : '<span class="text-xl">🎬</span>';
+
+            const div = document.createElement('div');
+            div.className = 'flex gap-3 p-3 rounded-xl border border-gray-200 bg-base-300/30';
+            div.innerHTML = `
+                <div class="w-16 h-16 rounded-lg overflow-hidden bg-base-300 flex-shrink-0 flex items-center justify-center border border-gray-200">${thumbHtml}</div>
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 text-sm flex-wrap">
+                        ${statusBadge}
+                        <span class="text-xs text-gray-600">${t.compute_source === 'local' ? '本地' : t.compute_source === 'cloud' ? '云端' : ''}</span>
+                        <span class="text-xs text-gray-600">${MODEL_NAMES[t.model] || t.model || ''}</span>
+                        <span class="text-xs text-gray-600 ml-auto">${formatTime(t.created_at)}</span>
+                    </div>
+                    ${t.status === 'failed' && t.error_msg ? `<div class="text-xs text-red-400 mt-1">${t.error_msg}</div>` : ''}
+                    <div class="flex gap-1 mt-1.5">
+                        ${t.status === 'completed' ? `
+                            <a class="btn btn-xs btn-accent" href="/api/task/${t.id}/video" target="_blank">▶ 预览</a>
+                            <button class="btn btn-xs btn-accent/80" data-task="${t.id}">📤 发布</button>
+                        ` : ''}
+                        ${t.status === 'failed' ? `
+                            <button class="btn btn-xs bg-green-500/10 text-green-400 border-green-500/20" data-task-retry="${t.id}">🔄 重试</button>
+                        ` : ''}
+                        <button class="btn btn-xs bg-red-500/10 text-red-400 border-red-500/20" data-task="${t.id}">🗑️</button>
+                    </div>
+                </div>
+            `;
+            list.appendChild(div);
+        });
+    } catch(e) {}
+}
+
+function formatTime(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return (d.getMonth()+1) + '/' + d.getDate() + ' ' + d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+}
+
+// ─── Task Actions ──────────────────────────────
+
+document.getElementById('task-list').addEventListener('click', function(e) {
+    const shareBtn = e.target.closest('[data-task]');
+    const retryBtn = e.target.closest('[data-task-retry]');
+    if (shareBtn) {
+        const taskId = shareBtn.dataset.task;
+        currentShareTaskId = taskId;
+        showShareModal(taskId);
+        return;
+    }
+    if (retryBtn) {
+        retryTask(retryBtn.dataset.taskRetry);
+        return;
+    }
+});
+
+async function retryTask(taskId) {
+    try {
+        const res = await fetch(API + '/api/task/' + taskId);
+        const task = await res.json();
+        if (task.template_id) {
+            selectedTemplateId = task.template_id;
+            for (const cat of allCategories) {
+                if (cat.templates.some(t => t.id === task.template_id)) {
+                    selectCategory(cat.id);
+                    break;
+                }
+            }
+            goToStep(3);
+            document.getElementById('generate-status').textContent = '已加载模板，请上传图片后生成';
+        }
+    } catch(e) {
+        alert('重试失败');
+    }
+}
+
+async function deleteTask(taskId) {
+    if (!taskId) return;
+    const ok = confirm('确认删除这条记录吗？');
+    if (!ok) return;
+    try {
+        const res = await fetch(API + '/api/task/' + taskId, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok || data.error) {
+            alert(data.error || '删除失败');
+            return;
+        }
+        loadTasks();
+    } catch (e) {
+        alert('删除失败，请稍后重试');
+    }
+}
+
+// ─── Share / Publish ───────────────────────────
+
+let currentShareTaskId = null;
+
+async function showShareModal(taskId) {
+    const dialog = document.getElementById('share-modal');
+    if (!dialog) return;
+    dialog.showModal();
+    try {
+        const res = await fetch(API + '/api/task/' + taskId + '/share-info');
+        const data = await res.json();
+        if (data.error) { alert(data.error); return; }
+        document.getElementById('share-caption-text').value = data.caption;
+        document.getElementById('share-video').src = API + '/api/task/' + taskId + '/video';
+        const tagsContainer = document.getElementById('share-tags');
+        tagsContainer.innerHTML = '';
+        data.hashtags.forEach(tag => {
+            const span = document.createElement('span');
+            span.className = 'text-xs px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20';
+            span.textContent = tag;
+            tagsContainer.appendChild(span);
+        });
+    } catch(e) {
+        alert('加载分享信息失败');
+    }
+}
+
+document.getElementById('share-ai-btn').addEventListener('click', async function() {
+    if (!currentShareTaskId) return;
+    this.disabled = true;
+    this.innerHTML = '⏳ AI 分析图片生成中...';
+    try {
+        const res = await fetch(API + '/api/task/' + currentShareTaskId + '/ai-describe', {method: 'POST'});
+        const data = await res.json();
+        if (data.caption) {
+            document.getElementById('share-caption-text').value = data.caption;
+            this.innerHTML = '✅ 文案已生成';
+            setTimeout(() => { this.innerHTML = '✨ AI 生成文案'; this.disabled = false; }, 2000);
+        } else {
+            this.innerHTML = '❌ ' + (data.error || '生成失败');
+            setTimeout(() => { this.innerHTML = '✨ AI 生成文案'; this.disabled = false; }, 2000);
+        }
+    } catch(e) {
+        this.innerHTML = '❌ 网络错误';
+        setTimeout(() => { this.innerHTML = '✨ AI 生成文案'; this.disabled = false; }, 2000);
+    }
+});
+
+document.getElementById('share-copy-btn').addEventListener('click', function() {
+    const text = document.getElementById('share-caption-text').value;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+            this.innerHTML = '✅ 已复制';
+            setTimeout(() => { this.innerHTML = '📋 复制文案'; }, 2000);
+        }).catch(() => fallbackCopy(text, this));
+    } else {
+        fallbackCopy(text, this);
+    }
+});
+
+function fallbackCopy(text, btn) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    btn.innerHTML = '✅ 已复制';
+    setTimeout(() => { btn.innerHTML = '📋 复制文案'; }, 2000);
+}
+
+document.getElementById('share-download-btn').addEventListener('click', function() {
+    const videoEl = document.getElementById('share-video');
+    const a = document.createElement('a');
+    a.href = videoEl.src;
+    a.download = 'huayang_video.mp4';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    this.innerHTML = '✅ 已开始下载';
+    setTimeout(() => { this.innerHTML = '⬇️ 下载视频'; }, 2000);
+});
+
+document.getElementById('share-send-btn').addEventListener('click', async function() {
+    const text = document.getElementById('share-caption-text').value;
+    const videoEl = document.getElementById('share-video');
+    const videoUrl = videoEl.src;
+    if (navigator.canShare && navigator.canShare) {
+        try {
+            const res = await fetch(videoUrl);
+            const blob = await res.blob();
+            const file = new File([blob], 'huayang_video.mp4', { type: 'video/mp4' });
+            const shareData = { title: 'HUAYANG视频', text: text, files: [file] };
+            if (navigator.canShare(shareData)) {
+                await navigator.share(shareData);
+                return;
+            }
+        } catch(e) {
+            if (e.name === 'AbortError') return;
+        }
+    }
+    if (navigator.share) {
+        try {
+            await navigator.share({ title: 'HUAYANG视频', text: text, url: videoUrl });
+            return;
+        } catch(e) {
+            if (e.name === 'AbortError') return;
+        }
+    }
+    try {
+        await navigator.clipboard.writeText(text);
+        alert('文案已复制！\n\n请长按视频保存到相册，然后前往抖音/微信发布。');
+        const a = document.createElement('a');
+        a.href = videoUrl;
+        a.download = 'huayang_video.mp4';
+        a.click();
+    } catch(e) {
+        alert('请复制文案并下载视频后，前往抖音/微信发布。');
+    }
+});
+
+// ─── Recharge ──────────────────────────────────
+
+document.getElementById('recharge-btn').addEventListener('click', showRecharge);
+
+async function showRecharge() {
+    const res = await fetch(API + '/api/plans');
+    const plans = await res.json();
+    const overlay = document.createElement('div');
+    overlay.className = 'fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end justify-center';
+    overlay.innerHTML = `
+        <div class="bg-base-300 border border-gray-300/50 rounded-t-2xl p-6 w-full max-w-lg animate-[slideUp_0.25s_ease]">
+            <h3 class="text-lg font-bold text-center mb-4">选择充值套餐</h3>
+            <div class="flex flex-col gap-2">
+                ${plans.map(p => `
+                    <div class="flex items-center gap-3 p-4 rounded-xl border border-gray-200 bg-base-200/50 cursor-pointer transition-all hover:border-cyan-500/50 hover:bg-cyan-500/5" data-name="${p.name}" data-price="${p.price}" data-credits="${p.credits}">
+                        <div class="flex-1 font-semibold text-gray-900">${p.name}</div>
+                        <div class="text-lg font-bold text-amber-400">¥${p.price}</div>
+                        <div class="text-sm text-gray-600">${p.credits} 积分</div>
+                    </div>
+                `).join('')}
+            </div>
+            <button class="btn btn-ghost w-full mt-3 text-gray-600" id="close-recharge">取消</button>
+        </div>
+    `;
+    document.body.appendChild(overlay);
+
+    overlay.querySelectorAll('[data-name]').forEach(card => {
+        card.addEventListener('click', async () => {
+            const name = card.dataset.name;
+            const price = card.dataset.price;
+            const credits = card.dataset.credits;
+            overlay.remove();
+            const orderRes = await fetch(API + '/api/order/create', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({plan_name: name}),
+            });
+            const order = await orderRes.json();
+            if (order.error) { alert(order.error); return; }
+
+            const payOverlay = document.createElement('div');
+            payOverlay.className = 'fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center';
+            payOverlay.innerHTML = `
+                <div class="bg-base-300 border border-gray-300/50 rounded-2xl p-6 w-full max-w-sm mx-4">
+                    <h3 class="text-lg font-bold text-center mb-4">确认支付</h3>
+                    <div class="text-center py-6">
+                        <div class="text-sm text-gray-600">${name}</div>
+                        <div class="text-4xl font-bold text-amber-400 my-2">¥${price}</div>
+                        <div class="text-sm text-green-400">获得 ${credits} 积分</div>
+                    </div>
+                    <button class="btn btn-accent w-full" id="confirm-pay-btn">确认支付 ¥${price}</button>
+                    <button class="btn btn-ghost w-full mt-2 text-gray-600 close-pay">取消</button>
+                </div>
+            `;
+            document.body.appendChild(payOverlay);
+
+            document.getElementById('confirm-pay-btn').addEventListener('click', async () => {
+                const confirmRes = await fetch(API + '/api/order/' + order.order_id + '/confirm', {method: 'POST'});
+                const result = await confirmRes.json();
+                if (result.success) {
+                    payOverlay.remove();
+                    loadUserInfo();
+                    alert('充值成功！已到账 ' + credits + ' 积分');
+                } else {
+                    alert(result.error || '支付失败');
+                }
+            });
+            payOverlay.querySelector('.close-pay').addEventListener('click', () => payOverlay.remove());
+        });
+    });
+    overlay.querySelector('#close-recharge').addEventListener('click', () => overlay.remove());
+}
+
+// ─── Init ──────────────────────────────────────
+
+checkLogin();
+</script>
+{% endblock %}

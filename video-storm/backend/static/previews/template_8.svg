@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">
+  <defs>
+    <style>
+      @keyframes sweep { 0%{opacity:0;transform:translateX(-20px)} 30%{opacity:1} 70%{opacity:1} 100%{opacity:0;transform:translateX(20px)} }
+      @keyframes steam { 0%{transform:translateY(0);opacity:.15} 50%{transform:translateY(-8px);opacity:.05} 100%{transform:translateY(0);opacity:.15} }
+      @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.98} }
+      .sweep { animation: sweep 6s ease-in-out infinite; }
+      .steam { animation: steam 3s ease-in-out infinite; }
+    </style>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f1f5f9"/><stop offset="100%" stop-color="#e2e8f0"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="180" fill="url(#bg)"/>
+  <rect x="0" y="0" width="320" height="180" fill="#f8fafc" opacity=".5"/>
+  <g class="sweep">
+    <rect x="20" y="25" width="130" height="130" fill="white" stroke="#cbd5e1" stroke-width="1" rx="4"/>
+    <rect x="30" y="35" width="110" height="20" fill="#e2e8f0" rx="2"/>
+    <rect x="30" y="62" width="50" height="30" fill="#dcfce7" rx="2"/>
+    <rect x="86" y="62" width="50" height="30" fill="#fef9c3" rx="2"/>
+    <rect x="30" y="97" width="35" height="25" fill="#fee2e2" rx="2"/>
+    <rect x="70" y="97" width="35" height="25" fill="#e0f2fe" rx="2"/>
+    <rect x="110" y="97" width="30" height="25" fill="#f3e8ff" rx="2"/>
+    <rect x="30" y="127" width="110" height="5" fill="#cbd5e1" rx="1" opacity=".5"/>
+    <rect x="170" y="25" width="130" height="130" fill="white" stroke="#cbd5e1" stroke-width="1" rx="4"/>
+    <rect x="180" y="35" width="110" height="20" fill="#e2e8f0" rx="2"/>
+    <rect x="180" y="62" width="45" height="30" fill="#fef9c3" rx="2"/>
+    <rect x="230" y="62" width="55" height="30" fill="#e0f2fe" rx="2"/>
+    <rect x="180" y="97" width="35" height="25" fill="#dcfce7" rx="2"/>
+    <rect x="220" y="97" width="70" height="25" fill="#fee2e2" rx="2"/>
+    <rect x="180" y="127" width="110" height="5" fill="#cbd5e1" rx="1" opacity=".5"/>
+  </g>
+  <line x1="155" y1="25" x2="155" y2="155" stroke="#cbd5e1" stroke-width="1" opacity=".5"/>
+  <line x1="50" y1="42" x2="80" y2="42" stroke="#22c55e" stroke-width="1.5" opacity=".3"/>
+  <line x1="200" y1="42" x2="240" y2="42" stroke="#eab308" stroke-width="1.5" opacity=".3"/>
+  <text x="160" y="175" text-anchor="middle" fill="#64748b" font-size="11" font-family="sans-serif" opacity=".8">明档后厨干净风</text>
+</svg>

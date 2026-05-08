@@ -1,0 +1,71 @@
+{% extends "admin_base.html" %}
+{% block content %}
+<div class="admin-page">
+    <h1 class="admin-page-title">系统设置</h1>
+    <div class="settings-card">
+        <div class="settings-hint">修改后立即生效，无需重启服务</div>
+        <div class="settings-list" id="settings-list"></div>
+        <button class="btn btn-primary btn-full" id="settings-save-btn">保存设置</button>
+        <div class="settings-status" id="settings-status"></div>
+    </div>
+</div>
+
+<script>
+const SETTING_LABELS = {
+    credits_cost_per_task: '每次生成消耗积分',
+    daily_credits_limit: '每日积分上限',
+    max_tasks_per_day: '每日任务上限',
+    new_user_credits: '新用户赠送积分',
+    video_retention_days: '视频保留天数',
+};
+
+function loadSettings() {
+    fetch('/api/admin/settings').then(r => r.json()).then(data => {
+        const list = document.getElementById('settings-list');
+        list.innerHTML = '';
+        Object.entries(data).forEach(([key, val]) => {
+            const label = SETTING_LABELS[key] || key;
+            const div = document.createElement('div');
+            div.className = 'setting-item';
+            div.innerHTML = `
+                <label class="setting-label">${label}</label>
+                <input type="text" class="input setting-input" data-key="${key}" value="${val}">
+            `;
+            list.appendChild(div);
+        });
+    });
+}
+
+document.getElementById('settings-save-btn').addEventListener('click', async function() {
+    const data = {};
+    document.querySelectorAll('.setting-input').forEach(inp => {
+        data[inp.dataset.key] = inp.value.trim();
+    });
+    this.disabled = true;
+    this.textContent = '保存中...';
+    try {
+        const res = await fetch('/api/admin/settings', {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data),
+        });
+        const result = await res.json();
+        const status = document.getElementById('settings-status');
+        if (result.success) {
+            status.textContent = '✅ 设置已保存';
+            status.className = 'settings-status ok';
+        } else {
+            status.textContent = '❌ ' + (result.error || '保存失败');
+            status.className = 'settings-status error';
+        }
+    } catch(e) {
+        document.getElementById('settings-status').textContent = '❌ 保存失败';
+        document.getElementById('settings-status').className = 'settings-status error';
+    }
+    this.disabled = false;
+    this.textContent = '保存设置';
+});
+
+loadSettings();
+</script>
+{% endblock %}

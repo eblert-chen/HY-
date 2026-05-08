@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">
+  <defs>
+    <style>
+      @keyframes firefly { 0%{opacity:0;transform:translate(0,0)} 20%{opacity:.7} 80%{opacity:.7} 100%{opacity:0;transform:translate(20px,-25px)} }
+      @keyframes pulse { 0%,100%{opacity:.5} 50%{opacity:.7} }
+      @keyframes warmGlow { 0%,100%{opacity:.06} 50%{opacity:.12} }
+      .fly { animation: firefly 4s ease-in-out infinite; }
+      .pulse { animation: pulse 3s ease-in-out infinite; }
+    </style>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ef4444"><animate attributeName="stop-color" values="#ef4444;#ea580c;#ef4444" dur="6s" repeatCount="indefinite"/></stop>
+      <stop offset="40%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="180" fill="url(#bg)"/>
+  <circle cx="250" cy="100" r="30" fill="#fde68a" class="pulse"/>
+  <rect x="0" y="120" width="320" height="60" fill="#1e293b" opacity=".6"/>
+  <rect x="20" y="85" width="40" height="40" fill="#78350f" rx="2" opacity=".8"/>
+  <polygon points="20,85 40,65 60,85" fill="#92400e" opacity=".8"/>
+  <rect x="75" y="80" width="35" height="45" fill="#78350f" rx="2" opacity=".7"/>
+  <polygon points="75,80 92,60 110,80" fill="#92400e" opacity=".7"/>
+  <rect x="130" y="90" width="25" height="35" fill="#78350f" rx="2" opacity=".6"/>
+  <rect x="30" y="125" width="60" height="5" fill="#a16207" opacity=".4"/>
+  <rect x="100" y="125" width="40" height="3" fill="#a16207" opacity=".3"/>
+  <line x1="0" y1="130" x2="320" y2="130" stroke="#fde68a" stroke-width="1" opacity=".15"/>
+  <circle class="fly" cx="50" cy="90" r="2" fill="#fde68a" style="animation-delay:0s"/>
+  <circle class="fly" cx="100" cy="85" r="1.5" fill="#fde68a" style="animation-delay:1.3s"/>
+  <circle class="fly" cx="180" cy="95" r="2" fill="#fde68a" style="animation-delay:2.7s"/>
+  <circle class="fly" cx="150" cy="80" r="1.5" fill="#fde68a" style="animation-delay:.7s"/>
+  <text x="160" y="175" text-anchor="middle" fill="white" font-size="11" font-family="sans-serif" opacity=".9">傍晚烟火人间</text>
+</svg>

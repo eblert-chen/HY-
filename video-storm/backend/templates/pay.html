@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page pay-page">
+    <div class="logo-area">
+        <h1>支付确认</h1>
+    </div>
+    <div class="form-card">
+        <div class="pay-summary">
+            <div class="pay-plan-name">{{ order.plan_name }}</div>
+            <div class="pay-amount">¥{{ "%.2f"|format(order.amount) }}</div>
+            <div class="pay-credits">到账 {{ order.credits_amount }} 积分</div>
+        </div>
+        <button class="btn btn-primary btn-full" id="pay-btn">确认支付 ¥{{ "%.2f"|format(order.amount) }}</button>
+        <p class="hint">模拟支付，点击即充值成功</p>
+    </div>
+    <div id="pay-error" class="error-msg"></div>
+</div>
+
+<script>
+document.getElementById('pay-btn').addEventListener('click', async function() {
+    this.disabled = true;
+    this.textContent = '处理中...';
+    try {
+        const res = await fetch('/api/order/{{ order.id }}/confirm', {method: 'POST'});
+        const data = await res.json();
+        if (data.success) {
+            alert('充值成功！已到账 {{ order.credits_amount }} 积分');
+            window.location.href = '/';
+        } else {
+            document.getElementById('pay-error').textContent = data.error || '支付失败';
+            document.getElementById('pay-error').style.display = 'block';
+            this.disabled = false;
+            this.textContent = '确认支付';
+        }
+    } catch(e) {
+        document.getElementById('pay-error').textContent = '支付请求失败';
+        document.getElementById('pay-error').style.display = 'block';
+        this.disabled = false;
+        this.textContent = '确认支付';
+    }
+});
+</script>
+{% endblock %}
